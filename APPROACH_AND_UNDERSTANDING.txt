@@ -1,0 +1,349 @@
+================================================================================
+PRODUCT TAGGING PROJECT - UNDERSTANDING & APPROACH
+================================================================================
+Date: January 10, 2026
+
+================================================================================
+1. CURRENT DATA STRUCTURE
+================================================================================
+
+EXCEL FILE: NPD tag_Shriram.xlsx
+
+SHEET 1: CLIENT SHEET (138 products)
+------------------------------------
+Columns: ASIN, Client, Category, Title
+- Contains products that the client "Nutricook" is selling
+- Already has Client and Category filled in
+- Categories include: Tea & Coffee, Air Fryers, Electric Pressure Cookers, 
+  Hand Blenders, Rice Cookers, etc. (41 unique categories)
+
+Example Row:
+ASIN: B018223444
+Client: Nutricook
+Category: Tea & Coffee
+Title: Nutricook Coffee Powder instant coffee 30 bags
+
+SHEET 2: MARKET DATA SHEET (19,680 products)
+---------------------------------------------
+Columns: ASIN, Client, Category, Title
+- Contains all market products (competitive products)
+- Currently has SOME products tagged (like first row tagged to Nutricook)
+- Most products have empty Client and Category fields (NaN values)
+- Includes various products: iPhones, Samsung phones, tea, coffee, air fryers, etc.
+
+Example Tagged Row:
+ASIN: B01802393E4
+Client: Nutricook
+Category: (needs to be tagged)
+Title: Lipton Green Tea 30 Bags, good for immune system
+
+Example Untagged Row:
+ASIN: B0DGJKQ3KW
+Client: (empty)
+Category: (empty)
+Title: Apple iPhone 16 Pro Max (256 GB) - Desert Titanium
+
+================================================================================
+2. WHAT NEEDS TO BE DONE - MY UNDERSTANDING
+================================================================================
+
+GOAL: Automatically tag Market Data products with Client name and Category 
+      when they are similar/related to what the client is selling.
+
+LOGIC:
+------
+1. Look at CLIENT SHEET to understand what Nutricook is selling
+   Example: Nutricook sells "Tea & Coffee" products
+
+2. Find SIMILAR/RELATED products in MARKET DATA SHEET
+   Example: If Nutricook sells tea/coffee, then:
+   - Lipton Green Tea → should be tagged
+   - Starbucks Coffee → should be tagged
+   - Nescafe → should be tagged
+   - Coffee makers → might be tagged if client sells those
+
+3. Tag those Market Data products with:
+   - Client: Nutricook
+   - Category: The appropriate category from client's product portfolio
+
+KEY CHALLENGE: How to determine if a market product is "similar" to client products?
+
+================================================================================
+3. SIMILARITY MATCHING APPROACHES
+================================================================================
+
+APPROACH 1: KEYWORD-BASED MATCHING (Simple but Limited)
+--------------------------------------------------------
+- Extract keywords from client product titles
+- Search for these keywords in market data titles
+- If match found → tag the product
+
+Example:
+- Client sells "Nutricook Coffee Powder"
+- Extract keywords: coffee, tea, powder, chai
+- Search market data for these keywords
+- Products with "coffee" or "tea" → tag them
+
+PROS: 
+✓ Easy to implement
+✓ Fast execution
+✓ Transparent logic
+
+CONS:
+✗ May miss semantically similar products
+✗ Keyword variations (e.g., "air fryer" vs "airfryer")
+✗ Limited to exact or partial matches
+
+
+APPROACH 2: CATEGORY-BASED MAPPING (Structured)
+------------------------------------------------
+- Use the Category from Client sheet as the primary identifier
+- For each unique category in Client sheet, find market products 
+  that belong to the same category
+- Use NLP/keyword matching within each category
+
+Example:
+- Client Category: "Tea & Coffee"
+- Find all tea/coffee related products in market data
+- Tag them with Client: Nutricook, Category: Tea & Coffee
+
+PROS:
+✓ More organized approach
+✓ Leverages existing category structure
+✓ Easier to validate
+
+CONS:
+✗ Market data doesn't have pre-filled categories
+✗ Still need smart matching to determine category
+
+
+APPROACH 3: AI/SEMANTIC SIMILARITY (Advanced - RECOMMENDED)
+------------------------------------------------------------
+Use AI embeddings or LLM to understand semantic similarity between products
+
+IMPLEMENTATION:
+Step 1: Extract product titles from CLIENT sheet
+Step 2: Group by Category
+Step 3: For each market data product:
+        a) Use AI/NLP to calculate similarity with client products
+        b) If similarity score > threshold → tag it
+        c) Assign the most relevant category
+
+Example:
+- Client sells: "Nutricook Air Fryer Slim XL"
+- Market product: "Philips Digital Air Fryer XL"
+- AI determines: These are similar (both air fryers)
+- Action: Tag market product with Client: Nutricook, Category: Air Fryers
+
+PROS:
+✓ Handles semantic similarity (air fryer = airfryer = deep fryer)
+✓ Can catch related products (tea & coffee are related)
+✓ More accurate than keyword matching
+✓ Can handle typos and variations
+
+CONS:
+✗ Requires AI/ML libraries (sentence-transformers, OpenAI API, etc.)
+✗ Slower processing
+✗ May need threshold tuning
+
+
+APPROACH 4: HYBRID APPROACH (RECOMMENDED FOR THIS PROJECT)
+-----------------------------------------------------------
+Combine multiple techniques for better accuracy:
+
+STEP 1: Category Identification (using keywords + AI)
+      - For each Client category, create a keyword/phrase list
+      - Use these to identify category in market data
+
+STEP 2: Semantic Matching within Category
+      - Use AI embeddings to find similar products
+      - Calculate cosine similarity
+      - Tag if similarity > threshold (e.g., 0.7)
+
+STEP 3: Manual Review & Refinement
+      - Generate report of tagged products
+      - Allow human review for edge cases
+
+================================================================================
+4. RECOMMENDED IMPLEMENTATION PLAN
+================================================================================
+
+PHASE 1: DATA PREPARATION
+--------------------------
+1. Load both sheets from Excel
+2. Clean data (remove nulls, standardize text)
+3. Extract unique categories from Client sheet
+4. Create category keyword mappings
+
+PHASE 2: CATEGORY MATCHING ENGINE
+----------------------------------
+1. For each Client category, define related keywords/terms
+2. For each Market Data product:
+   - Check if title contains category-related keywords
+   - Calculate match score
+   - If score > threshold, tentatively assign category
+
+PHASE 3: SEMANTIC SIMILARITY MATCHING
+--------------------------------------
+1. Use sentence-transformers (e.g., 'all-MiniLM-L6-v2')
+2. Generate embeddings for:
+   - All client product titles (grouped by category)
+   - All market data product titles
+3. For each market product:
+   - Calculate cosine similarity with client products in same category
+   - If similarity > 0.65, tag with that client and category
+
+PHASE 4: POST-PROCESSING
+-------------------------
+1. Handle multiple matches (product similar to multiple categories)
+2. Apply business rules (e.g., prioritize exact matches)
+3. Generate confidence scores
+4. Create review report for low-confidence matches
+
+PHASE 5: EXPORT RESULTS
+------------------------
+1. Update Market Data sheet with Client and Category tags
+2. Save to new Excel file
+3. Generate summary report (how many tagged per category)
+
+================================================================================
+5. EXAMPLE MATCHING SCENARIOS
+================================================================================
+
+SCENARIO 1: Tea & Coffee Category
+----------------------------------
+Client Products:
+- "Nutricook Coffee Powder instant coffee 30 bags"
+- "Nutricook Chai Powder instant coffee 30 bags"
+- "Nutricook Tea Powder instant coffee 30 bags"
+
+Market Products to Tag:
+✓ "Lipton Green Tea 30 Bags, good for immune system"
+✓ "Nescafe Classic Instant Coffee"
+✓ "Starbucks Medium Roast Ground Coffee"
+✓ "Twinings Earl Grey Tea Bags"
+
+Market Products NOT to Tag:
+✗ "Apple iPhone 16 Pro Max" (not related)
+✗ "Samsung Galaxy S24" (not related)
+
+
+SCENARIO 2: Air Fryers Category
+--------------------------------
+Client Products:
+- "Nutricook Air Fryer Slim XL,7.6L, 2.4KG"
+
+Market Products to Tag:
+✓ "Philips Digital Air Fryer XL"
+✓ "Ninja Air Fryer Pro"
+✓ "COSORI Air Fryer Oven"
+✓ "Air Fryer Liners Parchment Paper" (related accessory)
+
+Market Products to Review:
+? "Deep Fryer Electric" (similar but different technology)
+? "Convection Oven" (similar cooking method)
+
+
+SCENARIO 3: Rice Cookers Category
+----------------------------------
+Client Products:
+- "Nutricook Smart Pot 2 Rice Cooker, Steamer"
+
+Market Products to Tag:
+✓ "Zojirushi Rice Cooker"
+✓ "Instant Pot Duo Multi-Cooker with Rice Function"
+✓ "Tiger Rice Cooker with Steamer"
+
+================================================================================
+6. TECHNICAL REQUIREMENTS
+================================================================================
+
+PYTHON LIBRARIES NEEDED:
+- pandas (for Excel manipulation)
+- openpyxl (for Excel reading/writing)
+- sentence-transformers (for semantic similarity)
+- scikit-learn (for cosine similarity calculation)
+- numpy (for numerical operations)
+
+OPTIONAL:
+- openai (if using GPT for matching)
+- spacy (for advanced NLP)
+
+================================================================================
+7. CONFIGURABLE PARAMETERS
+================================================================================
+
+These should be adjustable for fine-tuning:
+
+1. SIMILARITY_THRESHOLD = 0.65
+   - Minimum similarity score to tag a product
+   - Higher = more strict (fewer false positives)
+   - Lower = more lenient (more matches but might include false positives)
+
+2. CATEGORY_KEYWORDS = {
+     'Tea & Coffee': ['tea', 'coffee', 'chai', 'espresso', 'cappuccino', ...],
+     'Air Fryers': ['air fryer', 'airfryer', 'air frying', ...],
+     ...
+   }
+
+3. CONFIDENCE_LEVELS:
+   - High: similarity > 0.80 → Auto-tag
+   - Medium: 0.65 < similarity < 0.80 → Tag with review flag
+   - Low: similarity < 0.65 → Don't tag
+
+================================================================================
+8. EXPECTED OUTPUT
+================================================================================
+
+UPDATED EXCEL FILE:
+-------------------
+Market Data sheet will have:
+- Client column filled with "Nutricook" where applicable
+- Category column filled with appropriate category
+- Additional column (optional): Confidence Score
+
+SUMMARY REPORT:
+---------------
+Total Market Products: 19,680
+Products Tagged: X
+Products by Category:
+  - Tea & Coffee: X products
+  - Air Fryers: X products
+  - Rice Cookers: X products
+  ...
+
+Products Needing Review: X (medium confidence)
+
+================================================================================
+9. NEXT STEPS
+================================================================================
+
+1. Review this approach document
+2. Confirm if this understanding is correct
+3. Decide on matching approach (Simple keyword vs AI semantic vs Hybrid)
+4. Implement the solution in Python
+5. Test on small sample first
+6. Run on full dataset
+7. Review and refine results
+
+================================================================================
+QUESTIONS FOR CLARIFICATION:
+================================================================================
+
+1. Should we tag products from competing brands (e.g., Philips air fryer if 
+   Nutricook sells air fryers)?
+   → I assume YES based on your description
+
+2. If a market product could fit multiple categories, which one should we choose?
+   → Use highest similarity score? Or tag with multiple categories?
+
+3. What about accessories? (e.g., air fryer liners, coffee filters)
+   → Should they be tagged under the main category or separately?
+
+4. Do you want a confidence score column to review uncertain matches?
+   → Recommended: YES
+
+5. Should we preserve any existing tags in Market Data or overwrite them?
+   → Current data shows one product already tagged
+
+================================================================================

@@ -1,0 +1,46 @@
+### macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+### Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+### Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+### Packaging / build
+build/
+dist/
+*.egg-info/
+.eggs/
+
+### Test / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+### Type check / lint
+.mypy_cache/
+.ruff_cache/
+.pyright/
+
+### Jupyter
+.ipynb_checkpoints/
+
+### VS Code
+.vscode/
+
+### Logs
+*.log
+
+### Excel / outputs (keep source workbook, ignore generated tagged outputs)
+NPD_tag_TAGGED_*.xlsx
+NPD_SMART_TAGGED_*.xlsx
+
